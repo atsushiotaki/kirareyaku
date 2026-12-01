@@ -894,7 +894,7 @@ function basisQ(left,up,q){const X=left.clone().normalize(),Y=up.clone().sub(X.c
   return(q||new THREE.Quaternion()).setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));}
 function newPose(){return{pos:V(),left:V(1,0,0),up:V(0,1,0),cup:V(0,1,0),hup:V(0,1,0),ua:{L:V(0,-1,0),R:V(0,-1,0)},fa:{L:V(0,-1,0),R:V(0,-1,0)},
   th:{L:V(0,-1,0),R:V(0,-1,0)},sn:{L:V(0,-1,0),R:V(0,-1,0)},feet:{L:V(),R:V()},ik:true,sword:V(0,1,0),fwd:V(0,0,1)};}
-function copyPose(a,b){b.pos.copy(a.pos);b.left.copy(a.left);b.up.copy(a.up);b.cup.copy(a.cup);b.hup.copy(a.hup);b.sword.copy(a.sword);b.fwd.copy(a.fwd);b.ik=a.ik;
+function copyPose(a,b){b.two=a.two;b.name=a.name;b.pos.copy(a.pos);b.left.copy(a.left);b.up.copy(a.up);b.cup.copy(a.cup);b.hup.copy(a.hup);b.sword.copy(a.sword);b.fwd.copy(a.fwd);b.ik=a.ik;
   for(const s of['L','R']){b.ua[s].copy(a.ua[s]);b.fa[s].copy(a.fa[s]);b.th[s].copy(a.th[s]);b.sn[s].copy(a.sn[s]);b.feet[s].copy(a.feet[s]);}}
 function smoothPose(cur,tg,k){cur.pos.lerp(tg.pos,k);cur.ik=tg.ik;
   for(const key of['left','up','cup','hup','sword','fwd'])cur[key].lerp(tg[key],k).normalize();
@@ -1015,7 +1015,7 @@ function stanceFeet(P,x,z,F,L,front,back,wide){P.feet.L.copy(V(x,0.075,z)).addSc
 // 主役の型
 const fHero=frame(Math.PI/2);
 function heroPose(P,name,x,z,t){
-  P.name=name;const{F,L}=fHero;P.left.copy(L);P.fwd.copy(F);P.ik=true;P.pos.set(x,0.9,z);
+  P.name=name;P.two=false;const{F,L}=fHero;P.left.copy(L);P.fwd.copy(F);P.ik=true;P.pos.set(x,0.9,z);
   const set=(up,cup,hup,uaL,faL,uaR,faR,sw)=>{P.up.copy(fromW(up,fHero));P.cup.copy(fromW(cup,fHero));P.hup.copy(fromW(hup,fHero));
     P.ua.L.copy(fromW(uaL,fHero));P.fa.L.copy(fromW(faL,fHero));P.ua.R.copy(fromW(uaR,fHero));P.fa.R.copy(fromW(faR,fHero));if(sw)P.sword.copy(fromW(sw,fHero));};
   if(name==='stand'){set([1,0.02,0],[1,0.03,0],[1,0,0],[-0.95,0.15,0.2],[-0.9,0.35,0.2],[-0.9,0.3,-0.25],[-0.35,0.55,0.75]);stanceFeet(P,x,z,F,L,0.08,-0.08,0.12);P.pos.y=0.93;}
@@ -1024,7 +1024,27 @@ function heroPose(P,name,x,z,t){
     P.feet.R.copy(V(x,0.075+Math.max(0,-Math.cos(t*7.5))*0.07,z)).addScaledVector(L,-0.11).addScaledVector(F,-0.22*s);P.pos.y=0.93-Math.abs(Math.cos(t*7.5))*0.02;}
   else if(name==='grip'){set([1,0.12,0],[1,0.14,0],[1,0.1,0],[-0.9,0.2,0.3],[-0.7,0.4,0.55],[-0.85,0.35,0.2],[-0.3,0.4,0.85]);stanceFeet(P,x,z,F,L,0.3,-0.3,0.12);P.pos.y=0.88;}
   else if(name==='kamae'){set([1,0.1,0],[1,0.12,0],[1,0.04,0],[-0.78,0.55,0.15],[-0.05,0.95,-0.2],[-0.75,0.55,-0.15],[-0.1,0.9,0.25],[0.38,0.92,0]);
-    stanceFeet(P,x,z,F,L,0.36,-0.32,0.1);P.pos.y=0.86+Math.sin(t*2.4)*0.006;}
+    stanceFeet(P,x,z,F,L,0.36,-0.32,0.1);P.pos.y=0.86+Math.sin(t*2.4)*0.006;P.two=true;}
+  // 抜きつけ：鞘から抜いた刀を前へ走らせる
+  else if(name==='nuki'){set([0.97,0.22,0],[0.94,0.3,0],[0.98,0.12,0],[-0.85,-0.25,0.45],[-0.6,0.15,0.75],[-0.25,0.9,-0.3],[0.1,0.98,-0.1],[0.12,0.97,-0.2]);stanceFeet(P,x,z,F,L,0.5,-0.42,0.12);P.pos.y=0.8;}
+  // 八相：刀を右肩に立てる
+  else if(name==='hasso'){set([1,0.04,0],[0.99,0.05,-0.08],[1,0.03,0],[-0.5,0.75,-0.3],[0.55,0.3,-0.75],[-0.72,0.25,-0.62],[0.72,0.55,0.35],[0.97,-0.12,-0.2]);
+    stanceFeet(P,x,z,F,L,0.42,-0.38,0.12);P.pos.y=0.83+Math.sin(t*2.4)*0.006;P.two=true;}
+  // 溜め：深く沈み、刀を担ぐ
+  else if(name==='tame'){set([0.97,-0.14,0],[0.94,-0.22,-0.1],[0.98,0.1,0],[0.5,0.3,-0.2],[0.55,-0.55,-0.6],[0.55,0.1,-0.55],[0.6,-0.6,0.35],[0.22,-0.95,-0.2]);
+    stanceFeet(P,x,z,F,L,0.5,-0.55,0.14);P.pos.y=0.66;P.two=true;}
+  // 振り抜きの途中：刀が相手を通る
+  else if(name==='swing'){set([0.86,0.5,0],[0.8,0.58,0.1],[0.93,0.3,0],[-0.3,0.93,0.1],[-0.2,0.97,-0.1],[-0.35,0.9,-0.2],[-0.25,0.96,0.1],[0.05,0.93,0.36]);
+    stanceFeet(P,x,z,F,L,0.75,-0.6,0.12);P.pos.y=0.7;P.two=true;}
+  // 残心：低く抜け、片手で刀を後ろへ流す
+  else if(name==='zan2'){set([0.9,0.42,0],[0.84,0.52,-0.12],[0.97,0.22,0],[-0.8,0.25,0.5],[-0.45,0.6,0.65],[-0.3,-0.55,-0.78],[-0.22,-0.62,-0.75],[-0.2,-0.72,-0.66]);
+    stanceFeet(P,x,z,F,L,0.78,-0.72,0.14);P.pos.y=0.6;}
+  // 血振り：刀を横へ鋭く払う
+  else if(name==='chiburi'){set([0.98,0.16,0],[0.96,0.2,0.05],[0.99,0.08,0],[-0.9,0.1,0.42],[-0.55,0.45,0.7],[-0.45,0.25,-0.86],[-0.55,0.3,-0.78],[-0.62,0.35,-0.7]);
+    stanceFeet(P,x,z,F,L,0.5,-0.45,0.14);P.pos.y=0.78;}
+  // 納刀の入り：切っ先を鯉口へ運ぶ
+  else if(name==='noto'){set([0.99,0.1,0],[0.98,0.12,0.06],[0.97,0.2,0.08],[-0.88,0.05,0.46],[-0.5,0.3,0.8],[-0.55,0.7,0.1],[0.1,0.6,0.8],[0.1,0.25,-0.96]);
+    stanceFeet(P,x,z,F,L,0.36,-0.34,0.13);P.pos.y=0.84;}
   else if(name==='zan'){set([0.92,0.38,0],[0.86,0.5,0],[0.95,0.3,0],[-0.6,-0.6,0.5],[-0.65,-0.55,0.4],[-0.15,0.8,-0.45],[-0.25,0.85,-0.35],[-0.55,0.7,-0.3]);
     stanceFeet(P,x,z,F,L,0.6,-0.62,0.12);P.pos.y=0.72;}
   else if(name==='sheath'){set([0.98,0.18,0],[0.95,0.25,0],[0.97,0.2,0],[-0.85,-0.2,0.45],[-0.6,0.2,0.75],[-0.9,0.25,0.3],[-0.25,0.45,0.85],[-0.35,-0.92,0.15]);
@@ -1345,6 +1365,23 @@ function bakeMeshes(roots){const buckets=new Map();
     if(g){out.push({g,m});if(gs.length>1)gs.forEach(x=>x.dispose());}else gs.forEach(x=>out.push({g:x,m}));}
   return out;}
 function bakedGroup(parts,offset){const G=new THREE.Group();for(const{g,m}of parts){const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.castShadow=false;G.add(me);}if(offset)G.position.copy(offset);scene.add(G);return G;}
+/* 主役の鉢巻：長い尾が風と動きでなびく（簡易ひも物理） */
+const RIB=[];
+{const mat=new THREE.MeshStandardMaterial({color:'#ece6d8',roughness:0.85,side:THREE.DoubleSide});
+  for(const [len,off] of[[0.78,0.012],[0.62,-0.012]]){const N=11,g=new THREE.BufferGeometry(),pos=new Float32Array(N*2*3),idx=[];for(let i=0;i<N-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(idx);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.castShadow=true;hero.cloth.add(m);hero.meshes.push(m);
+    RIB.push({N,seg:len/(N-1),off,p:[],q:[],m,pos,init:false});}}
+function ribTick(dt){dt=Math.min(dt,0.033);hero.head.updateMatrixWorld(true);const hq=hero.head.getWorldQuaternion(new THREE.Quaternion()),side=V(1,0,0).applyQuaternion(hq),back=V(0,0,-1).applyQuaternion(hq);
+  for(const R of RIB){const a=hero.head.localToWorld(V(R.off,0.162,-0.105));
+    if(!R.init){for(let i=0;i<R.N;i++){R.p[i]=a.clone().add(V(0,-R.seg*i,0));R.q[i]=R.p[i].clone();}R.init=true;}
+    if(R.p[0].distanceTo(a)>1.2){for(let i=0;i<R.N;i++){R.p[i].copy(a).add(V(0,-R.seg*i,0));R.q[i].copy(R.p[i]);}}
+    R.p[0].copy(a);R.q[0].copy(a);
+    if(dt>0)for(let i=1;i<R.N;i++){const p=R.p[i],q=R.q[i],vx=(p.x-q.x)*0.975,vy=(p.y-q.y)*0.975,vz=(p.z-q.z)*0.975;q.copy(p);
+      const gust=(0.5+wind*2.2)*(0.6+0.4*Math.sin(T*5.1+i*0.7+R.off*90));
+      p.x+=vx+(-1.4*gust+back.x*0.6)*dt*dt*4;p.y+=vy+(-7.5+1.2*gust*Math.sin(T*7+i))*dt*dt;p.z+=vz+(0.5*Math.sin(T*3.3+i*0.5)*gust+back.z*0.6)*dt*dt*4;if(p.y<0.02)p.y=0.02;}
+    for(let it=0;it<3;it++)for(let i=1;i<R.N;i++){const d=R.p[i].clone().sub(R.p[i-1]),l=d.length()||1e-6;R.p[i].copy(R.p[i-1]).addScaledVector(d,R.seg/l);}
+    for(let i=0;i<R.N;i++){const w=0.016*(1-0.35*i/(R.N-1)),p=R.p[i],o=i*6;R.pos[o]=p.x-side.x*w;R.pos[o+1]=p.y-side.y*w;R.pos[o+2]=p.z-side.z*w;R.pos[o+3]=p.x+side.x*w;R.pos[o+4]=p.y+side.y*w;R.pos[o+5]=p.z+side.z*w;}
+    R.m.geometry.attributes.position.needsUpdate=true;R.m.geometry.computeVertexNormals();}}
 function resetCloth(D){const P=D.clothParts;if(!P)return;for(const s of['L','R']){const L=P.legs[s];L.prev=null;L.lag.set(0,0,0);L.lagV.set(0,0,0);const Sl=P.sleeves[s];Sl.prev=null;Sl.hv.set(0,-1,0);Sl.hvV.set(0,0,0);}}
 function tPlaceDoll(i,at){const p=at||tSpot(i);fallA=0;if(i<TATE.N)setFrame(fD,yawOf(tDirN(i).negate()));else setFrame(fD,DOLL_YAW);doll.tilt.quaternion.identity();doll.tilt.position.set(0,0,0);doll.off.position.set(0,0,0);dollHold='hand';swordFly=null;
   dollKamae(dollT);dollT.pos.set(p.x,0.92,p.z);stanceFeet(dollT,p.x,p.z,fD.F,fD.L,0.18,-0.12,0.12);dollT.ik=true;dollT.fwd.copy(fD.F);dollT.left.copy(fD.L);copyPose(dollT,dollP);
@@ -1484,18 +1521,23 @@ function flow(rdt,gdt,de){
     if(t>0.25&&flag('h1'))play('hyoshi');if(t>0.62&&flag('h2'))play('hyoshi');
     if(t>=1.6)go('draw');
   }else if(ph==='draw'){
-    if(t<0.25)heroPose(heroT,'grip',heroX,heroZ,T);else{if(flag('draw')){heroHold='hand';play('draw');}heroPose(heroT,'kamae',heroX,heroZ,T);}
+    if(t<0.2)heroPose(heroT,'grip',heroX,heroZ,T);else{if(flag('draw')){heroHold='hand';play('draw');play('shing',0.35,1.2,0.05);}heroPose(heroT,t<0.46?'nuki':'kamae',heroX,heroZ,T);}
     if(t>=0.75){go('kamae');setSub(S.take<=2?(isBody()?'両手を頭の上に構えて、動かずに待つ':'構え。まだ触らない'):'');play('sh_D3',0.8);play('r_wind',0.6);nightLevel(0.25);}
   }else if(ph==='kamae'){
-    heroPose(heroT,'kamae',heroX,heroZ,T);wind=0.15+0.85*Math.sin(Math.PI*clamp(t/S.kd,0,1));
+    heroPose(heroT,t<S.kd*0.5?'kamae':'hasso',heroX,heroZ,T);if(t>=S.kd*0.5&&flag('hasso'))play('r_step1',0.5,0.8);wind=0.15+0.85*Math.sin(Math.PI*clamp(t/S.kd,0,1));
     if(t>0.3&&(isBody()?BODY.lvl>0.3:(de||ptr.down))){S.ngT=(S.ngT||0)+rdt;if(!isBody()||S.ngT>0.25){ngEarly();return;}}else S.ngT=0;
     if(t>=S.kd){go('dash');S.rec=[];S.recOn=true;}
   }else if(ph==='dash'){
-    const k=Math.min(1,t/0.1);heroX=lerp(-1.6,2.5,k);heroZ=lerp(0.15,-0.45,sstep(0,0.5,k));
-    heroPose(heroT,'zan',heroX,heroZ,T);copyPose(heroT,heroP);
-    if(k>=1){heroZ=-0.45;doCut();}
+    // 溜め→踏み込み→振り抜き。刀は担いだ位置から相手を通って後ろへ抜ける
+    const TA=0.17;if(t<TA){heroX=lerp(-1.6,-1.78,sstep(0,TA,t));heroPose(heroT,'tame',heroX,heroZ,T);if(flag('tame')){play('r_step2',0.9,0.8);shake=reduce?0:0.008;}}
+    else{const k=Math.min(1,(t-TA)/0.1);heroX=lerp(-1.78,2.5,k);heroZ=lerp(0.15,-0.45,sstep(0,0.5,k));if(flag('lunge'))play('r_run',0.7,1.3);
+      heroPose(heroT,k<0.5?'tame':'swing',heroX,heroZ,T);copyPose(heroT,heroP);heroPose(heroT,k<0.5?'swing':'zan2',heroX,heroZ,T);smoothPose(heroP,heroT,k<0.5?k*2:(k-0.5)*2);copyPose(heroP,heroT);
+      if(k>=1){heroZ=-0.45;heroPose(heroT,'zan2',heroX,heroZ,T);copyPose(heroT,heroP);doCut();}}
   }else if(ph==='perform'){
     const since=(now()-S.cutReal)/1000;rollT=0;
+    if(t<0.75)heroPose(heroT,'zan2',heroX,heroZ,T);else if(t<1.6){heroPose(heroT,'chiburi',heroX,heroZ,T);if(flag('chiburi')){play('r_wind',0.9,1.5);play('shing',0.25,1.4);
+        const tip=swordH.g.position.clone().add(V(0,1,0).applyQuaternion(swordH.g.quaternion).multiplyScalar(0.7));petBurst(tip,V(0.3,-0.2,-1).normalize(),14,3.2);}}
+    else heroPose(heroT,'lower',heroX,heroZ,T);
     if(cur.onset<0){
       if(isBody()&&BODY.smW)bodyPose(dollT);else fromStun(dollT);
       const moved=isBody()?BODY.lvl>0.22:(de||ptr.down);
@@ -1535,7 +1577,7 @@ function flow(rdt,gdt,de){
       }else release();
     }else if(isBody())updMeter();
   }else if(ph==='mie'){
-    if(t>0.05)heroPose(heroT,'sheath',heroX,heroZ,T);
+    if(t>0.03)heroPose(heroT,t<0.22?'noto':'sheath',heroX,heroZ,T);
     if(t>0.36&&flag('cap'))S.capture=true;
     if(t>0.42&&flag('chin')){heroHold='saya';play('chin');vib(8);addFx('チン',hero.hips.getWorldPosition(V()).add(V(0.2,0.5,0)),0.32,0.9,'#d5dcef');}
     if(t>=0.66)startFall();
@@ -1654,7 +1696,7 @@ function handLogic(){
     if(window.__handK)m=window.__handK;handMode(doll,'L',m);handMode(doll,'R',m);}}
 function updateActors(gdt,rdt){
   handLogic();
-  const kH=S.ph==='dash'?1:Math.min(1,rdt*12),kD=isBody()?Math.min(1,rdt*16):Math.min(1,rdt*10);
+  const hn=heroT.name,kH=S.ph==='dash'?(S.pt<0.17?Math.min(1,rdt*26):1):Math.min(1,rdt*(hn==='chiburi'?30:hn==='hasso'?3.2:hn==='nuki'?22:hn==='lower'?3:hn==='noto'?18:12)),kD=isBody()?Math.min(1,rdt*16):Math.min(1,rdt*10);
   smoothPose(heroP,heroT,kH);applyPose(hero,heroP,true);
   if(S.st==='play'&&S.ph==='mie'){if(!isBody()){dollP.hup.lerp(nv(UP,1,fD.F,-0.3,fD.L,0.12),Math.min(1,rdt*7)).normalize();applyPose(doll,dollP,false);}}
   else if(S.st==='play'&&S.ph==='stiff'){}
@@ -1663,7 +1705,7 @@ function updateActors(gdt,rdt){
   doll.tails.forEach((tg,i)=>{tg.rotation.x=-0.9-0.4*Math.sin(T*9+i)*(0.3+lvlNow())+(i?0.25:0);tg.rotation.z=(i?0.3:-0.3)+0.2*Math.sin(T*7+i);});
   hero.tails.forEach((tg,i)=>{tg.rotation.x=-0.5-0.15*Math.sin(T*4+i);tg.rotation.z=(i?0.25:-0.25);});
   placeSword(swordH,hero,heroHold,heroP.sword,'R');
-  if(heroHold==='hand'&&heroT.name==='kamae'){grip2(hero,heroP,swordH,V(0,-1,0).addScaledVector(fHero.L,0.7));placeSword(swordH,hero,heroHold,heroP.sword,'R');}
+  if(heroHold==='hand'&&heroT.two){grip2(hero,heroP,swordH,V(0,-1,0).addScaledVector(fHero.L,0.7));placeSword(swordH,hero,heroHold,heroP.sword,'R');}
   if(dollHold==='hand'){placeSword(swordP,doll,'hand',dollP.sword,'R');
     if(dollGrip2()){grip2(doll,dollP,swordP,V(0,-0.8,0).addScaledVector(fD.F,0.6).addScaledVector(fD.L,0.2));placeSword(swordP,doll,'hand',dollP.sword,'R');}}
   else if(swordFly){swordP.g.position.copy(swordFly.p);swordP.g.quaternion.copy(swordFly.q);}
@@ -1693,7 +1735,8 @@ function eyesOf(D,fr){D.head.updateMatrixWorld(true);const R=D.rig,a=R.eyes[0].s
 function insets(){INS=[];if(S.st!=='play'||impactOn||S.hit>0||Q.lvl>2||window.__noIns)return;const m=Math.min(W,H),ph=S.ph;
   if(ph==='kamae'&&S.pt>0.5){const a=sstep(0.5,0.8,S.pt),hh=m*0.15,ww=Math.min(W*0.46,m*0.62)*a,gap=m*0.012,y=BAR+m*0.035;
     if(ww>8){const e1=eyesOf(hero,fHero),e2=eyesOf(doll,fD);INS.push({x:W/2-gap-ww,y,w:ww,h:hh,c:e1.c,dir:e1.dir,hg:0.085,lab:'主役'});INS.push({x:W/2+gap,y,w:ww,h:hh,c:e2.c,dir:e2.dir,hg:0.085,lab:'斬られ役'});}}
-  else if(ph==='perform'&&S.pt>0.5&&!isBody()){const a=sstep(0.5,0.75,S.pt),s=m*0.3*a,f=faceCam();if(s>8)INS.push({x:W-s-m*0.03,y:BAR+m*0.2,w:s,h:s,c:f.c,dir:f.dir,hg:0.3,lab:'顔　'+(FNAME[cur.zone]||''),face:true});}}
+  else if(ph==='perform'&&S.pt>0.5){const a=sstep(0.5,0.75,S.pt),s=m*0.3*a,f=faceCam();if(s>8&&!isBody())INS.push({x:W-s-m*0.03,y:BAR+m*0.2,w:s,h:s,c:f.c,dir:f.dir,hg:0.3,lab:'顔　'+(FNAME[cur.zone]||''),face:true});
+    if(S.pt>0.45&&S.pt<1.9){const b=sstep(0.45,0.6,S.pt)*(1-sstep(1.7,1.9,S.pt)),hw=m*0.34*b,hh=m*0.26;if(hw>8)INS.push({x:m*0.03,y:H-BAR-hh-m*0.07,w:hw,h:hh,c:hero.chest.getWorldPosition(V()).add(V(0,-0.02,0)),dir:V(-0.35,0.06,1).normalize(),hg:1.35,lab:S.pt<0.75?'主役　残心':'主役　血振り'});}}}
 function insetRender(){if(!INS.length)return;renderer.setRenderTarget(null);const au=renderer.shadowMap.autoUpdate,ac=renderer.autoClear;renderer.shadowMap.autoUpdate=false;renderer.autoClear=true;renderer.setScissorTest(true);
   for(const r of INS){cam2.aspect=r.w/r.h;cam2.fov=2*Math.atan(r.hg/2/1.6)*180/Math.PI;cam2.updateProjectionMatrix();cam2.position.copy(r.c).addScaledVector(r.dir,1.6);cam2.up.set(0,1,0);cam2.lookAt(r.c);
     const y=H-r.y-r.h;renderer.setViewport(r.x,y,r.w,r.h);renderer.setScissor(r.x,y,r.w,r.h);renderer.render(scene,cam2);}
@@ -1709,11 +1752,12 @@ function shot(rdt){
   const ph=S.ph,chest=doll.chest.getWorldPosition(V());
   if(S.st==='replay'){const r=S.rp,fr=S.rec,pr=r.i/Math.max(1,fr.length-1),ms=fr[r.i].rt-fr[0].rt,por=camera.aspect<1,z=por?0.62:1;
     const up=r.faceA!==undefined&&pr>=r.faceA&&pr<r.faceB&&fallA<0.2;let ty;
-    if(ms<r.tc+420)ty='wide';else if(fallA>0.02||r.i>=r.ti)ty=r.i>r.ti+10?'top':fallA<0.75?'fallw':'ground';else if(up)ty='face';else ty=['front','low','ots','side'][Math.floor((ms-r.tc-420)/1250)%4];
+    if(ms<r.tc+420)ty='wide';else if(fallA>0.02||r.i>=r.ti)ty=r.i>r.ti+10?'top':fallA<0.75?'fallw':'ground';else if(up)ty='face';else ty=['front','hero','low','ots','side'][Math.floor((ms-r.tc-420)/1150)%5];
     doll.root.updateMatrixWorld(true);const gp=doll.head.getWorldPosition(V()).add(doll.legs.L.ft.getWorldPosition(V())).multiplyScalar(0.5).setY(0);
     if(ty==='face'){const f=faceCam();c=f.c;w=f.w*1.15;h=f.h*1.15;dir=f.dir;}
     else if(ty==='wide'){c=chest.clone().add(V(-0.9,-0.15,0));w=5.4*z;h=2.5;dir=V(-0.1,0.04,1).normalize();}
     else if(ty==='front'){c=chest.clone().add(V(0,-0.1,0));w=2.1*z;h=2.1;dir=V(0.5,0.1,1).normalize();}
+    else if(ty==='hero'){c=hero.chest.getWorldPosition(V()).add(V(0,-0.1,0));w=2.4*z;h=2.0;dir=V(0.6,-0.12,1).normalize();}
     else if(ty==='low'){c=chest.clone().add(V(0,0.1,0));w=1.8*z;h=2.3;dir=V(-0.35,-0.4,1).normalize();}
     else if(ty==='ots'){c=chest.clone().add(V(0.25,-0.05,0));w=2.9*z;h=2.3;dir=V(1,0.42,0.62).normalize();}
     else if(ty==='side'){c=chest.clone().add(V(0,-0.1,0));w=2.3*z;h=2.2;dir=V(-0.95,0.12,0.55).normalize();}
@@ -1741,6 +1785,8 @@ function shot(rdt){
   else if(S.st==='play'&&(ph==='fall'||ph==='stiff'||ph==='call')){const q=ph==='fall'&&!reduce?sstep(0,0.75,S.pt):1,cr=ph==='call'&&!reduce?sstep(0.3,3.2,S.pt):0;
     c=pivot.clone().add(V(fallDir*0.75,lerp(0.45,0.15,cr),0));w=lerp(3.2,3.5,cr);h=lerp(1.8,2.6,cr);dir=V(lerp(-0.8*fallDir,0.25,q),lerp(lerp(0.0,0.32,q),1.7,cr),1).normalize();k=Math.min(1,rdt*(ph==='fall'?(S.pt<0.06?30:4):1.6));}
   else if(S.st==='play'&&ph==='kamae'){const p=sstep(0,S.kd,S.pt);c=V(lerp(-0.45,-0.1,p),1.3,0);w=lerp(camera.aspect<1?3.4:4.3,camera.aspect<1?2.9:3.4,p);h=3.0;dir=V(lerp(-0.1,0.16,p),0.04,1).normalize();k=S.pt<0.05?1:Math.min(1,rdt*1.2);}
+  else if(S.st==='play'&&ph==='dash'&&!reduce){if(S.pt<0.17){c=V(heroX+0.1,1.0,heroZ);w=2.3;h=1.9;dir=V(-0.75,-0.3,1).normalize();k=S.pt<0.03?1:Math.min(1,rdt*6);}
+    else{c=V(0.2,1.05,0);w=camera.aspect<1?3.4:5.2;h=2.6;dir=V(0.1,-0.06,1).normalize();k=1;}}
   else if(S.st==='play'&&ph==='walk'&&!reduce){c=V(heroX+0.5,0.5,heroZ);w=2.2;h=1.25;dir=V(0.85,-0.03,1).normalize();k=S.pt<0.05?1:Math.min(1,rdt*5);}
   else if(S.st==='play'&&ph==='draw'&&!reduce){c=V(heroX+0.15,1.18,heroZ);w=1.7;h=1.5;dir=V(0.55,-0.18,1).normalize();k=S.pt<0.05?1:Math.min(1,rdt*3);}
   else if(S.st==='setup'){c=V(DOLL_X,0.95,DOLL_Z);w=2.6;h=2.4;dir=V(-0.2,0.08,1).normalize();}
@@ -1754,7 +1800,7 @@ function shot(rdt){
   if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;}
   let rt=S.st==='replay'?-0.05:(S.st==='play'&&ph==='perform'?clamp((dollP.cup.x)*-0.1,-0.07,0.07):0),rr=3;
   if(S.st==='play'&&ph==='perform'){const ca=(now()-S.cutReal)/1000-HIT,cb=1-sstep(0.55,1.25,ca);if(cb>0){rt=lerp(rt,-0.26,cb);if(ca<0.02)roll=rt;rr=6;}else if(S.punch>0){rt=S.pRoll;rr=14;}}
-  if(S.st==='play'&&ph==='mie')rt=[0.14,-0.1,0][S.mieSt]||0,rr=20;if(S.st==='play'&&ph==='walk')rt=0.07;
+  if(S.st==='play'&&ph==='mie')rt=[0.14,-0.1,0][S.mieSt]||0,rr=20;if(S.st==='play'&&ph==='walk')rt=0.07;if(S.st==='play'&&ph==='dash'&&S.pt<0.17)rt=0.16,rr=30;
   roll+=(rt-roll)*Math.min(1,rdt*rr);
   camera.up.set(Math.sin(reduce?0:roll),Math.cos(reduce?0:roll),0);camera.lookAt(camLook);
 }
@@ -1994,6 +2040,7 @@ function loop(ts){
     flow(rdt,gdt,de);updateActors(gdt,rdt);physics(gdt,rdt);faceLogic();faceTick(rdt);updateCloth(doll,gdt||rdt*0.05);updateCloth(hero,gdt||rdt*0.05);
     if(S.recOn&&S.st==='play'&&S.rec.length<1000)S.rec.push(snapshot());
   }
+  ribTick(S.st==='replay'?rdt*0.5:(S.hit>0?0:rdt*Math.max(0.25,S.ts||1)));
   shot(rdt);
   envTick(ts,rdt);
   composer.render();insets();insetRender();
